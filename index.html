@@ -24,7 +24,10 @@
         </div>
         <p class="text-xs text-slate-500 mt-0.5">直接看字、注音與口訣快速複習 · 左右鍵切換</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-guide-toggle" type="button" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
+          複習方法
+        </button>
         <button id="btn-grid-toggle" type="button" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">
           總覽清單
         </button>
@@ -34,6 +37,20 @@
       </div>
     </header>
 
+    <!-- 4-Step Review Method Panel -->
+    <section id="review-guide-panel" class="hidden bg-emerald-50/80 rounded-2xl px-4 py-3.5 border border-emerald-200 text-xs sm:text-sm text-emerald-950 flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-emerald-900">記不起來時的 4 步驟複習法</span>
+        <button id="btn-guide-close" type="button" class="text-xs text-emerald-700 hover:text-emerald-900 underline">收起</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-1 text-emerald-900">
+        <li><span class="font-semibold">遮字空中寫 1 次</span>：點「遮住國字」，只看注音＋語詞在桌上用手指寫一遍，找出卡住的那一筆。</li>
+        <li><span class="font-semibold">只練卡住的部位 3 遍</span>：不用整字重抄，只把容易寫錯的地方（如鹽的右上、挽的扌）寫 3 次。</li>
+        <li><span class="font-semibold">形近字成對唸出差別</span>：把「丫鬟 vs. 頭髮」「樸實 vs. 僕人」並排唸出來，指著不同的部首。</li>
+        <li><span class="font-semibold">猶豫超過 3 秒就標記</span>：按「怕記不熟」或「想要多複習」，最後 10 分鐘只刷這兩區。</li>
+      </ol>
+    </section>
+
     <!-- Filter Tabs -->
     <nav id="filter-bar" class="flex flex-wrap gap-1.5" aria-label="生字篩選">
       <!-- Populated by JS -->
@@ -41,8 +58,18 @@
 
     <!-- Progress Bar -->
     <div class="bg-white rounded-xl px-4 py-2.5 shadow-sm border border-slate-200 flex flex-col gap-1.5">
-      <div class="flex items-center justify-between text-xs sm:text-sm text-slate-600">
-        <span id="progress-label" class="font-medium">第 1 / 62 張</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600">
+        <div class="flex items-center gap-2">
+          <span id="progress-label" class="font-medium">第 1 / 62 張</span>
+          <button id="btn-autoplay" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 transition">
+            ▶ 自動播放
+          </button>
+          <select id="autoplay-speed" aria-label="自動播放速度" class="text-xs rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-slate-700">
+            <option value="2000">2 秒</option>
+            <option value="3000" selected>3 秒</option>
+            <option value="5000">5 秒</option>
+          </select>
+        </div>
         <div class="flex items-center gap-3">
           <span id="unsure-label" class="text-amber-700 font-medium">怕記不熟 0</span>
           <span id="extra-label" class="text-sky-700 font-medium">想要多複習 0</span>
@@ -69,8 +96,12 @@
 
         <!-- Character + Bopomofo + Radical + Word -->
         <div class="flex flex-col sm:flex-row items-center sm:items-stretch gap-5 py-2">
-          <div class="flex flex-col items-center justify-center bg-slate-50 rounded-2xl border border-slate-200/80 px-7 py-5 min-w-[140px]">
+          <div class="flex flex-col items-center justify-center gap-2 bg-slate-50 rounded-2xl border border-slate-200/80 px-6 py-4 min-w-[150px]">
             <div id="card-char" class="text-7xl sm:text-8xl font-medium text-slate-900 leading-none">鬟</div>
+            <div id="card-char-masked" class="hidden text-3xl font-bold text-slate-400 tracking-widest py-4">？</div>
+            <button id="btn-mask-char" type="button" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 transition">
+              遮住國字練寫
+            </button>
           </div>
 
           <div class="flex-1 w-full flex flex-col justify-center gap-2.5">
@@ -88,7 +119,7 @@
         <!-- Memory Tip & Similar Characters (Always visible when present) -->
         <div id="card-notes-wrap" class="flex flex-col gap-2.5">
           <div id="card-tip-box" class="hidden bg-amber-50 rounded-xl px-4 py-3 border border-amber-200">
-            <span class="text-xs font-semibold text-amber-700 block">拆字／記憶口訣</span>
+            <span id="card-tip-title" class="text-xs font-semibold text-amber-700 block">要是記不起來怎麼辦？</span>
             <span id="card-tip" class="text-sm sm:text-base font-medium text-amber-950"></span>
           </div>
 
@@ -141,74 +172,74 @@
   <script>
     const CARDS = [
       // 第九課〈孫翠鳳和歌仔戲〉 (17)
-      { id: 'L9-1', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '鬟', bopomofo: 'ㄏㄨㄢˊ', radical: '髟部', word: '丫鬟', hard: true, tip: '上「髟」+ 中「罒」（四橫扁目）+ 下「衣」字底（沒有上面點橫）', similar: '髮（ㄈㄚˇ 頭髮）、鬆（ㄙㄨㄥ 放鬆）、鬚（ㄒㄩ 鬍鬚）' },
-      { id: 'L9-2', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '涯', bopomofo: 'ㄧㄚˊ', radical: '水部', word: '生涯', hard: false, tip: '', similar: '' },
-      { id: 'L9-3', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '劈', bopomofo: 'ㄆㄧ', radical: '刀部', word: '劈腿', hard: false, tip: '讀輕一聲 ㄆㄧ（不是 ㄆㄧˇ）', similar: '' },
-      { id: 'L9-4', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '腿', bopomofo: 'ㄊㄨㄟˇ', radical: '肉部', word: '劈腿', hard: false, tip: '', similar: '' },
-      { id: 'L9-5', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '倍', bopomofo: 'ㄅㄟˋ', radical: '人部', word: '兩倍', hard: false, tip: '', similar: '' },
-      { id: 'L9-6', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '邁', bopomofo: 'ㄇㄞˋ', radical: '辵部', word: '邁向', hard: false, tip: '', similar: '' },
-      { id: 'L9-7', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '獅', bopomofo: 'ㄕ', radical: '犬部', word: '獅子王', hard: false, tip: '', similar: '' },
-      { id: 'L9-8', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '丑', bopomofo: 'ㄔㄡˇ', radical: '一部', word: '丑角', hard: false, tip: '', similar: '' },
-      { id: 'L9-9', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '甘', bopomofo: 'ㄍㄢ', radical: '甘部', word: '甘草人物', hard: false, tip: '', similar: '' },
-      { id: 'L9-10', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '井', bopomofo: 'ㄐㄧㄥˇ', radical: '二部', word: '市井小民', hard: false, tip: '', similar: '' },
-      { id: 'L9-11', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '騰', bopomofo: 'ㄊㄥˊ', radical: '馬部', word: '圖騰', hard: true, tip: '左「月」+ 右上（兩點＋兩橫＋撇捺）+ 右下「馬」', similar: '' },
-      { id: 'L9-12', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '素', bopomofo: 'ㄙㄨˋ', radical: '糸部', word: '元素', hard: false, tip: '', similar: '' },
-      { id: 'L9-13', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '絢', bopomofo: 'ㄒㄩㄢˋ', radical: '糸部', word: '絢麗', hard: true, tip: '右邊「旬」裡面是「日」，不是「目」', similar: '' },
-      { id: 'L9-14', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '柱', bopomofo: 'ㄓㄨˋ', radical: '木部', word: '水柱', hard: false, tip: '', similar: '' },
-      { id: 'L9-15', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '吊', bopomofo: 'ㄉㄧㄠˋ', radical: '口部', word: '吊著', hard: false, tip: '', similar: '' },
-      { id: 'L9-16', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '蘭', bopomofo: 'ㄌㄢˊ', radical: '艸部', word: '蘭花指', hard: false, tip: '中間是「東」，不是「柬」', similar: '' },
-      { id: 'L9-17', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '尤', bopomofo: 'ㄧㄡˊ', radical: '尤部', word: '尤其', hard: false, tip: '', similar: '' },
+      { id: 'L9-1', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '鬟', bopomofo: 'ㄏㄨㄢˊ', radical: '髟部', word: '丫鬟', hard: true, tip: '想像古代「丫鬟」的長頭髮（髟部），頭上用四橫扁目（罒）盤起髮髻，底下是「衣」字底（沒有上面點橫）。', similar: '髮（ㄈㄚˇ 頭髮）、鬆（ㄙㄨㄥ 放鬆）、鬚（ㄒㄩ 鬍鬚）' },
+      { id: 'L9-2', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '涯', bopomofo: 'ㄧㄚˊ', radical: '水部', word: '生涯', hard: false, tip: '左邊「氵」（水）+ 右邊「崖」。記法：人生「生涯」就像沿著「水」邊的山「崖」一直走下去。', similar: '' },
+      { id: 'L9-3', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '劈', bopomofo: 'ㄆㄧ', radical: '刀部', word: '劈腿', hard: false, tip: '上面「辟」+ 下面「刀」。記法：用「刀」把木頭分開就是「劈」；注意「劈腿」的劈讀輕一聲 ㄆㄧ（不是 ㄆㄧˇ）。', similar: '' },
+      { id: 'L9-4', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '腿', bopomofo: 'ㄊㄨㄟˇ', radical: '肉部', word: '劈腿', hard: false, tip: '左邊「月」（肉部，代表身體部位）+ 右邊「退」。記法：身體（月）要往後「退」一步，全靠兩條「腿」。', similar: '' },
+      { id: 'L9-5', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '倍', bopomofo: 'ㄅㄟˋ', radical: '人部', word: '兩倍', hard: false, tip: '左邊「亻」（人）+ 右邊「立」下加「口」。記法：一個「人」站「立」著開「口」報數，數量一下變成「兩倍」。', similar: '' },
+      { id: 'L9-6', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '邁', bopomofo: 'ㄇㄞˋ', radical: '辵部', word: '邁向', hard: false, tip: '裡面是「萬」+ 外面「辶」（走路）。記法：「邁」開大步（辶）向前走，走過一「萬」步也不累。', similar: '' },
+      { id: 'L9-7', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '獅', bopomofo: 'ㄕ', radical: '犬部', word: '獅子王', hard: false, tip: '左邊「犭」（犬部，動物）+ 右邊「師」。記法：動物界的萬獸之「師」，就是「獅」子。', similar: '' },
+      { id: 'L9-8', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '丑', bopomofo: 'ㄔㄡˇ', radical: '一部', word: '丑角', hard: false, tip: '字形像一隻扭動比劃的手，戲曲裡的「丑角」負責搞笑；寫的時候注意中間那一橫要穿過去，別寫成「五」。', similar: '' },
+      { id: 'L9-9', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '甘', bopomofo: 'ㄍㄢ', radical: '甘部', word: '甘草人物', hard: false, tip: '像嘴巴（口）裡面含著一塊糖（一橫），吃起來甜甜的、很「甘」甜；記住中間兩橫、最底下一橫封口。', similar: '' },
+      { id: 'L9-10', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '井', bopomofo: 'ㄐㄧㄥˇ', radical: '二部', word: '市井小民', hard: false, tip: '兩橫兩豎交叉，就像從上往下看古代「水井」的木框，以前大家常聚在水井旁買賣聊天，所以叫「市井」。', similar: '' },
+      { id: 'L9-11', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '騰', bopomofo: 'ㄊㄥˊ', radical: '馬部', word: '圖騰', hard: true, tip: '左「月」+ 右上（兩點＋兩橫＋撇捺）+ 右下「馬」。記法：駿「馬」在「月」光下奔跑「騰」飛，別漏掉右上兩點和兩橫！', similar: '' },
+      { id: 'L9-12', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '素', bopomofo: 'ㄙㄨˋ', radical: '糸部', word: '元素', hard: false, tip: '上面三橫一豎 + 下面「糸」（絲線）。記法：還沒染色的純白「絲」（糸）就是「素」，注意上面是三橫，不是「青」。', similar: '' },
+      { id: 'L9-13', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '絢', bopomofo: 'ㄒㄩㄢˋ', radical: '糸部', word: '絢麗', hard: true, tip: '左邊「糸」（絲線織錦）+ 右邊「旬」。記法：色彩「絢」麗的布需要「糸」部，右邊「旬」裡面是「日」，千萬別寫成「目」！', similar: '' },
+      { id: 'L9-14', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '柱', bopomofo: 'ㄓㄨˋ', radical: '木部', word: '水柱', hard: false, tip: '左邊「木」+ 右邊「主」。記法：蓋房子最「主」要支撐屋頂的「木」頭，就是「柱」子。', similar: '' },
+      { id: 'L9-15', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '吊', bopomofo: 'ㄉㄧㄠˋ', radical: '口部', word: '吊著', hard: false, tip: '上面「口」+ 下面「巾」。記法：想像一個掛鉤（口）把一條毛「巾」高高「吊」起來。', similar: '' },
+      { id: 'L9-16', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '蘭', bopomofo: 'ㄌㄢˊ', radical: '艸部', word: '蘭花指', hard: false, tip: '上面「艹」（花草）+ 門裡面是「東」。記法：太陽從「東」邊升起，照著門（門）裡的「草」（艹）就是「蘭」花，中間是「東」不是「柬」。', similar: '' },
+      { id: 'L9-17', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '尤', bopomofo: 'ㄧㄡˊ', radical: '尤部', word: '尤其', hard: false, tip: '長得像「犬」字少左上一撇、或「龍」的左半邊上面。記法：「尤」其要記得右上角有「一點」，底下豎彎鉤別漏掉！', similar: '' },
 
       // 第十課〈過故人莊〉 (15)
-      { id: 'L10-1', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '莊', bopomofo: 'ㄓㄨㄤ', radical: '艸部', word: '過故人莊', hard: false, tip: '', similar: '' },
-      { id: 'L10-2', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '暢', bopomofo: 'ㄔㄤˋ', radical: '日部', word: '暢談', hard: false, tip: '', similar: '' },
-      { id: 'L10-3', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '黍', bopomofo: 'ㄕㄨˇ', radical: '黍部', word: '雞黍', hard: false, tip: '上「禾」+ 中「人」+ 下「氺」', similar: '' },
-      { id: 'L10-4', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '郭', bopomofo: 'ㄍㄨㄛ', radical: '邑部', word: '郭外斜', hard: false, tip: '', similar: '' },
-      { id: 'L10-5', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '斜', bopomofo: 'ㄒㄧㄝˊ', radical: '斗部', word: '郭外斜', hard: false, tip: '', similar: '' },
-      { id: 'L10-6', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '軒', bopomofo: 'ㄒㄩㄢ', radical: '車部', word: '開軒', hard: false, tip: '', similar: '' },
-      { id: 'L10-7', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '桑', bopomofo: 'ㄙㄤ', radical: '木部', word: '桑麻', hard: false, tip: '上面三個「又」', similar: '' },
-      { id: 'L10-8', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '菊', bopomofo: 'ㄐㄩˊ', radical: '艸部', word: '菊花', hard: false, tip: '', similar: '' },
-      { id: 'L10-9', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '穀', bopomofo: 'ㄍㄨˇ', radical: '禾部', word: '晒穀場', hard: true, tip: '左下是「禾」，不要寫成「殼」', similar: '殼（ㄎㄜˊ 貝殼）' },
-      { id: 'L10-10', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '曆', bopomofo: 'ㄌㄧˋ', radical: '日部', word: '農曆', hard: false, tip: '下面是「日」，別寫成「歷」的「止」', similar: '' },
-      { id: 'L10-11', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '綿', bopomofo: 'ㄇㄧㄢˊ', radical: '糸部', word: '連綿', hard: false, tip: '', similar: '' },
-      { id: 'L10-12', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '殷', bopomofo: 'ㄧㄣ', radical: '殳部', word: '殷勤', hard: false, tip: '', similar: '' },
-      { id: 'L10-13', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '勤', bopomofo: 'ㄑㄧㄣˊ', radical: '力部', word: '殷勤', hard: true, tip: '注意左半邊「堇」的筆畫（底下三橫）', similar: '' },
-      { id: 'L10-14', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '樸', bopomofo: 'ㄆㄨˊ', radical: '木部', word: '樸實', hard: true, tip: '木部（樸素、樸實），與人部、手部分清楚', similar: '僕（ㄆㄨˊ 僕人）、撲（ㄆㄨ 飛撲）' },
-      { id: 'L10-15', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '訂', bopomofo: 'ㄉㄧㄥˋ', radical: '言部', word: '訂下', hard: false, tip: '', similar: '' },
+      { id: 'L10-1', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '莊', bopomofo: 'ㄓㄨㄤ', radical: '艸部', word: '過故人莊', hard: false, tip: '上面「艹」（花草）+ 下面「壯」。記法：農村的「莊」園裡，花「草」（艹）都長得很「壯」盛。', similar: '' },
+      { id: 'L10-2', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '暢', bopomofo: 'ㄔㄤˋ', radical: '日部', word: '暢談', hard: false, tip: '左邊「申」+ 右邊「日＋一＋勿」。記法：在太陽（日）下「申」展開心情，就能開心「暢」談（右邊上面是日，不是白）。', similar: '' },
+      { id: 'L10-3', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '黍', bopomofo: 'ㄕㄨˇ', radical: '黍部', word: '雞黍', hard: false, tip: '上「禾」+ 中「人」+ 下「氺」（水）。記法：「人」在有「水」的地方種「禾」穀，煮成古人請客的「雞黍」飯。', similar: '' },
+      { id: 'L10-4', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '郭', bopomofo: 'ㄍㄨㄛ', radical: '邑部', word: '郭外斜', hard: false, tip: '左邊「享」+ 右邊「阝」（邑部，城市）。記法：城市（阝）外圍的城牆就叫「郭」，左邊是「享」，別寫成「京」。', similar: '' },
+      { id: 'L10-5', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '斜', bopomofo: 'ㄒㄧㄝˊ', radical: '斗部', word: '郭外斜', hard: false, tip: '左邊「余」+ 右邊「斗」。記法：拿「斗」舀米時如果手沒拿穩，就會「斜」一邊；左邊是「余」，不要多寫成「餘」。', similar: '' },
+      { id: 'L10-6', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '軒', bopomofo: 'ㄒㄩㄢ', radical: '車部', word: '開軒', hard: false, tip: '左邊「車」+ 右邊「干」。記法：古代有棚子的「車」叫「軒」，也指面向風景的窗戶（開軒面場圃）。', similar: '' },
+      { id: 'L10-7', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '桑', bopomofo: 'ㄙㄤ', radical: '木部', word: '桑麻', hard: false, tip: '上面三個「又」（像很多葉子）+ 下面「木」。記法：一棵「木」頭上長滿很多葉子（三個又），就是養蠶吃的「桑」樹。', similar: '' },
+      { id: 'L10-8', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '菊', bopomofo: 'ㄐㄩˊ', radical: '艸部', word: '菊花', hard: false, tip: '上面「艹」+ 下面「勹」包住「米」。記法：一朵朵包起來像「米」粒散開的花「草」（艹），就是重陽節看的「菊」花。', similar: '' },
+      { id: 'L10-9', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '穀', bopomofo: 'ㄍㄨˇ', radical: '禾部', word: '晒穀場', hard: true, tip: '左下角一定要寫「禾」（農作物）！記法：農夫晒稻「穀」跟「禾」有關；寫成「几」就變成貝「殼」了。', similar: '殼（ㄎㄜˊ 貝殼）' },
+      { id: 'L10-10', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '曆', bopomofo: 'ㄌㄧˋ', radical: '日部', word: '農曆', hard: false, tip: '「厂」裡面兩個「禾」+ 底下「日」。記法：看「日」子算節氣的農「曆」，底下是「日」；經歷的「歷」底下才是「止」。', similar: '' },
+      { id: 'L10-11', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '綿', bopomofo: 'ㄇㄧㄢˊ', radical: '糸部', word: '連綿', hard: false, tip: '左邊「糸」（絲線）+ 右邊「帛」（白＋巾）。記法：白色的絲線一條接一條拉長，就是「連綿」不斷。', similar: '' },
+      { id: 'L10-12', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '殷', bopomofo: 'ㄧㄣ', radical: '殳部', word: '殷勤', hard: false, tip: '左邊像人彎腰拿東西 + 右邊「殳」（手拿器具）。記法：古人忙著準備東西熱情招待客人，就是「殷」勤。', similar: '' },
+      { id: 'L10-13', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '勤', bopomofo: 'ㄑㄧㄣˊ', radical: '力部', word: '殷勤', hard: true, tip: '左邊「堇」+ 右邊「力」。記法：做事要出「力」才算「勤」勞；左邊「堇」的「口」底下有三橫，別少寫一橫！', similar: '' },
+      { id: 'L10-14', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '樸', bopomofo: 'ㄆㄨˊ', radical: '木部', word: '樸實', hard: true, tip: '左邊「木」+ 右邊「菐」。記法：沒雕花的原「木」最「樸」實；人的僕人（亻）用「僕」，手去撲（扌）用「撲」。', similar: '僕（ㄆㄨˊ 僕人）、撲（ㄆㄨ 飛撲）' },
+      { id: 'L10-15', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '訂', bopomofo: 'ㄉㄧㄥˋ', radical: '言部', word: '訂下', hard: false, tip: '左邊「言」+ 右邊「丁」。記法：用「言」語把約定像釘子（丁）一樣固定下來，就是「訂」下。', similar: '' },
 
       // 第十一課〈走一段海岸〉 (15)
-      { id: 'L11-1', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '蹋', bopomofo: 'ㄊㄚˋ', radical: '足部', word: '糟蹋', hard: false, tip: '右邊「日」+「羽」', similar: '' },
-      { id: 'L11-2', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '愁', bopomofo: 'ㄔㄡˊ', radical: '心部', word: '哀愁', hard: false, tip: '', similar: '' },
-      { id: 'L11-3', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '岩', bopomofo: 'ㄧㄢˊ', radical: '山部', word: '岩岸', hard: false, tip: '', similar: '' },
-      { id: 'L11-4', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '濤', bopomofo: 'ㄊㄠˊ', radical: '水部', word: '濤聲', hard: true, tip: '水部「濤」讀 ㄊㄠˊ，右邊是「壽」', similar: '壽（ㄕㄡˋ 壽命）、禱（ㄉㄠˇ 祈禱）' },
-      { id: 'L11-5', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '洶', bopomofo: 'ㄒㄩㄥ', radical: '水部', word: '洶湧', hard: false, tip: '', similar: '' },
-      { id: 'L11-6', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '湧', bopomofo: 'ㄩㄥˇ', radical: '水部', word: '洶湧', hard: false, tip: '', similar: '' },
-      { id: 'L11-7', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '瑣', bopomofo: 'ㄙㄨㄛˇ', radical: '玉部', word: '瑣碎', hard: false, tip: '左「王」+ 右「小」+「貝」', similar: '' },
-      { id: 'L11-8', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '礫', bopomofo: 'ㄌㄧˋ', radical: '石部', word: '石礫', hard: true, tip: '左「石」+ 右「樂」（讀 ㄌㄧˋ，不讀 ㄌㄜˋ）', similar: '' },
-      { id: 'L11-9', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '豆', bopomofo: 'ㄉㄡˋ', radical: '豆部', word: '豆子', hard: false, tip: '', similar: '' },
-      { id: 'L11-10', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '鹽', bopomofo: 'ㄧㄢˊ', radical: '鹵部', word: '鹽分', hard: true, tip: '右上是「撇＋橫＋口」（老師紅筆圈起來提醒，不是「卜」！）', similar: '' },
-      { id: 'L11-11', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '叨', bopomofo: 'ㄉㄠ', radical: '口部', word: '叨叨絮絮', hard: false, tip: '這裡讀 ㄉㄠ（叨叨絮絮），不是 ㄊㄠ', similar: '' },
-      { id: 'L11-12', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '泣', bopomofo: 'ㄑㄧˋ', radical: '水部', word: '泣訴', hard: false, tip: '', similar: '' },
-      { id: 'L11-13', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '頰', bopomofo: 'ㄐㄧㄚˊ', radical: '頁部', word: '臉頰', hard: false, tip: '', similar: '' },
-      { id: 'L11-14', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '蟹', bopomofo: 'ㄒㄧㄝˋ', radical: '虫部', word: '蟹貝', hard: true, tip: '上「解」+ 下「虫」，讀 ㄒㄧㄝˋ', similar: '懈（ㄒㄧㄝˋ 懈怠）、解（ㄐㄧㄝˇ 解決）' },
-      { id: 'L11-15', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '挽', bopomofo: 'ㄨㄢˇ', radical: '手部', word: '挽回', hard: true, tip: '左邊是「扌」（手部），老師特別提醒不是「女」部！', similar: '' },
+      { id: 'L11-1', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '蹋', bopomofo: 'ㄊㄚˋ', radical: '足部', word: '糟蹋', hard: false, tip: '左邊「足」+ 右邊「日」＋「羽」。記法：用「腳」（足）隨便亂踩就是糟「蹋」；右邊上面是「日」，不是「白」。', similar: '' },
+      { id: 'L11-2', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '愁', bopomofo: 'ㄔㄡˊ', radical: '心部', word: '哀愁', hard: false, tip: '上面「秋」+ 下面「心」。記法：「秋」天樹葉掉光，看了「心」裡覺得「哀愁」（秋＋心＝愁）。', similar: '' },
+      { id: 'L11-3', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '岩', bopomofo: 'ㄧㄢˊ', radical: '山部', word: '岩岸', hard: false, tip: '上面「山」+ 下面「石」。記法：「山」上的大「石」頭就是「岩」，海邊都是大石頭的地方叫「岩岸」。', similar: '' },
+      { id: 'L11-4', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '濤', bopomofo: 'ㄊㄠˊ', radical: '水部', word: '濤聲', hard: true, tip: '左邊「氵」（水）+ 右邊「壽」。記法：海「水」像長「壽」一樣一波接一波拍打上來，就是波「濤」（讀 ㄊㄠˊ）。', similar: '壽（ㄕㄡˋ 壽命）、禱（ㄉㄠˇ 祈禱）' },
+      { id: 'L11-5', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '洶', bopomofo: 'ㄒㄩㄥ', radical: '水部', word: '洶湧', hard: false, tip: '左邊「氵」（水）+ 右邊「勹」包「凶」。記法：海「水」長得很「凶」猛地衝過來，就是「洶」湧。', similar: '' },
+      { id: 'L11-6', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '湧', bopomofo: 'ㄩㄥˇ', radical: '水部', word: '洶湧', hard: false, tip: '左邊「氵」（水）+ 右邊「勇」。記法：海「水」很「勇」敢地往上冒出來，就是「湧」出。', similar: '' },
+      { id: 'L11-7', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '瑣', bopomofo: 'ㄙㄨㄛˇ', radical: '玉部', word: '瑣碎', hard: false, tip: '左邊「王」（玉部）+ 右邊「小」＋「貝」。記法：「玉」跟「貝」碎成很「小」塊，就是「瑣」碎；右邊上面是「小」，不是「火」。', similar: '' },
+      { id: 'L11-8', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '礫', bopomofo: 'ㄌㄧˋ', radical: '石部', word: '石礫', hard: true, tip: '左邊「石」+ 右邊「樂」。記法：小「石」頭碰在一起發出聲音（樂），就是「石礫」（讀 ㄌㄧˋ，別讀成 ㄌㄜˋ）。', similar: '' },
+      { id: 'L11-9', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '豆', bopomofo: 'ㄉㄡˋ', radical: '豆部', word: '豆子', hard: false, tip: '上「一」+ 中「口」+ 下「兩點＋一橫」。記法：長得像古代裝食物的高腳盤，現在用來指一顆顆「豆」子。', similar: '' },
+      { id: 'L11-10', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '鹽', bopomofo: 'ㄧㄢˊ', radical: '鹵部', word: '鹽分', hard: true, tip: '左上「臣」+ 右上「撇＋橫＋口」+ 左下「鹵」+ 右下「皿」。老師紅筆提醒右上是「撇＋橫＋口」，千萬別寫成「卜」！', similar: '' },
+      { id: 'L11-11', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '叨', bopomofo: 'ㄉㄠ', radical: '口部', word: '叨叨絮絮', hard: false, tip: '左邊「口」+ 右邊「刀」。記法：嘴（口）巴像「刀」子一樣不停地念，就是「叨叨絮絮」（這裡讀 ㄉㄠ，不是 ㄊㄠ）。', similar: '' },
+      { id: 'L11-12', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '泣', bopomofo: 'ㄑㄧˋ', radical: '水部', word: '泣訴', hard: false, tip: '左邊「氵」（水）+ 右邊「立」。記法：人「立」在那裡默默掉眼「淚」（氵），就是哭「泣」。', similar: '' },
+      { id: 'L11-13', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '頰', bopomofo: 'ㄐㄧㄚˊ', radical: '頁部', word: '臉頰', hard: false, tip: '左邊「夾」+ 右邊「頁」（代表臉、頭）。記法：「夾」在鼻子左右兩邊的「臉」（頁），就是臉「頰」。', similar: '' },
+      { id: 'L11-14', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '蟹', bopomofo: 'ㄒㄧㄝˋ', radical: '虫部', word: '蟹貝', hard: true, tip: '上面「解」+ 下面「虫」。記法：有硬殼大螯的動物古人歸在「虫」部，上面是「解」，合起來讀 ㄒㄧㄝˋ。', similar: '懈（ㄒㄧㄝˋ 懈怠）、解（ㄐㄧㄝˇ 解決）' },
+      { id: 'L11-15', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '挽', bopomofo: 'ㄨㄢˇ', radical: '手部', word: '挽回', hard: true, tip: '左邊「扌」（手部）+ 右邊「免」。記法：伸出「手」去拉住、避「免」失去，就是「挽」回；老師特別提醒不是「女」部！', similar: '' },
 
       // 第十二課〈存根〉 (15)
-      { id: 'L12-1', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '銜', bopomofo: 'ㄒㄧㄢˊ', radical: '金部', word: '頭銜', hard: true, tip: '行部中間夾一個「金」', similar: '衝（ㄔㄨㄥ 衝動）、街（ㄐㄧㄝ 街角）' },
-      { id: 'L12-2', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '割', bopomofo: 'ㄍㄜ', radical: '刀部', word: '收割', hard: false, tip: '', similar: '' },
-      { id: 'L12-3', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '嫁', bopomofo: 'ㄐㄧㄚˋ', radical: '女部', word: '嫁女兒', hard: false, tip: '', similar: '' },
-      { id: 'L12-4', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '辛', bopomofo: 'ㄒㄧㄣ', radical: '辛部', word: '辛苦', hard: false, tip: '', similar: '' },
-      { id: 'L12-5', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '販', bopomofo: 'ㄈㄢˋ', radical: '貝部', word: '菜販', hard: false, tip: '', similar: '' },
-      { id: 'L12-6', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '憑', bopomofo: 'ㄆㄧㄥˊ', radical: '心部', word: '憑什麼', hard: false, tip: '上「任」+ 下「心」', similar: '' },
-      { id: 'L12-7', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '鑿', bopomofo: 'ㄗㄠˊ', radical: '金部', word: '確鑿', hard: true, tip: '拆字口訣：兩撇中間「臼」+ 右「殳」+ 底下「金」（讀 ㄗㄠˊ）', similar: '' },
-      { id: 'L12-8', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '傢', bopomofo: 'ㄐㄧㄚ', radical: '人部', word: '傢伙', hard: false, tip: '', similar: '' },
-      { id: 'L12-9', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '駁', bopomofo: 'ㄅㄛˊ', radical: '馬部', word: '反駁', hard: true, tip: '左「馬」+ 右「爻」（兩個叉叉，讀 ㄅㄛˊ）', similar: '' },
-      { id: 'L12-10', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '誣', bopomofo: 'ㄨ', radical: '言部', word: '誣告', hard: true, tip: '左「言」+ 右「巫」，讀一聲 ㄨ', similar: '' },
-      { id: 'L12-11', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '監', bopomofo: 'ㄐㄧㄢ', radical: '皿部', word: '監牢', hard: false, tip: '', similar: '' },
-      { id: 'L12-12', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '蒂', bopomofo: 'ㄉㄧˋ', radical: '艸部', word: '南瓜蒂', hard: false, tip: '', similar: '' },
-      { id: 'L12-13', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '莖', bopomofo: 'ㄐㄧㄥ', radical: '艸部', word: '莖', hard: false, tip: '讀 ㄐㄧㄥ（不是 ㄐㄧㄥˋ）', similar: '' },
-      { id: 'L12-14', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '粗', bopomofo: 'ㄘㄨ', radical: '米部', word: '比較粗', hard: false, tip: '', similar: '' },
-      { id: 'L12-15', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '毫', bopomofo: 'ㄏㄠˊ', radical: '毛部', word: '絲毫', hard: true, tip: '底下是「毛」，別跟「豪（豕）」、「膏（肉）」混在一起', similar: '豪（ㄏㄠˊ 豪氣）、膏（ㄍㄠ 石膏）' }
+      { id: 'L12-1', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '銜', bopomofo: 'ㄒㄧㄢˊ', radical: '金部', word: '頭銜', hard: true, tip: '「行」字中間夾一個「金」。記法：馬邊走（行）邊咬著「金」屬馬嚼子，後來代表官職「頭銜」。', similar: '衝（ㄔㄨㄥ 衝動）、街（ㄐㄧㄝ 街角）' },
+      { id: 'L12-2', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '割', bopomofo: 'ㄍㄜ', radical: '刀部', word: '收割', hard: false, tip: '左邊「害」+ 右邊「刂」（刀部）。記法：拿「刀」（刂）把長熟的稻子切下來，就是收「割」。', similar: '' },
+      { id: 'L12-3', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '嫁', bopomofo: 'ㄐㄧㄚˋ', radical: '女部', word: '嫁女兒', hard: false, tip: '左邊「女」+ 右邊「家」。記法：「女」兒長大結婚到新的「家」，就是「嫁」。', similar: '' },
+      { id: 'L12-4', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '辛', bopomofo: 'ㄒㄧㄣ', radical: '辛部', word: '辛苦', hard: false, tip: '上面「立」+ 下面「十」。記法：站「立」著工作「十」個小時，真的很「辛」苦（注意中間只有兩橫，別寫成「幸」）。', similar: '' },
+      { id: 'L12-5', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '販', bopomofo: 'ㄈㄢˋ', radical: '貝部', word: '菜販', hard: false, tip: '左邊「貝」（代表錢）+ 右邊「反」。記法：拿貨物去換「貝」殼（錢）反覆買賣，就是「菜販」。', similar: '' },
+      { id: 'L12-6', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '憑', bopomofo: 'ㄆㄧㄥˊ', radical: '心部', word: '憑什麼', hard: false, tip: '上面「任」+ 下面「心」。記法：「任」由自己的「心」意去做決定，就是「憑」藉（上面是「任」，別寫成「壬」）。', similar: '' },
+      { id: 'L12-7', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '鑿', bopomofo: 'ㄗㄠˊ', radical: '金部', word: '確鑿', hard: true, tip: '拆字口訣：上面左右對稱、中間「臼」+ 右邊「殳」+ 底下「金」（用金屬工具鑿開石頭，讀 ㄗㄠˊ）。', similar: '' },
+      { id: 'L12-8', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '傢', bopomofo: 'ㄐㄧㄚ', radical: '人部', word: '傢伙', hard: false, tip: '左邊「亻」（人）+ 右邊「家」。記法：加上「亻」邊的「家」，用來稱呼「傢」伙或「傢」俱（課本用傢伙）。', similar: '' },
+      { id: 'L12-9', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '駁', bopomofo: 'ㄅㄛˊ', radical: '馬部', word: '反駁', hard: true, tip: '左邊「馬」+ 右邊「爻」（兩個叉叉）。記法：看到不對就用兩個叉叉（爻）跟「馬」一樣衝出來「反駁」（讀 ㄅㄛˊ）。', similar: '' },
+      { id: 'L12-10', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '誣', bopomofo: 'ㄨ', radical: '言部', word: '誣告', hard: true, tip: '左邊「言」+ 右邊「巫」。記法：用「言」語像「巫」婆一樣亂講話害人，就是「誣」告（讀一聲 ㄨ）。', similar: '' },
+      { id: 'L12-11', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '監', bopomofo: 'ㄐㄧㄢ', radical: '皿部', word: '監牢', hard: false, tip: '左上「臣」+ 右上「撇＋橫＋點」+ 下面「皿」。記法：睜大眼睛低頭（臣）看著盤子（皿）盯緊，就是「監」視、「監」牢。', similar: '' },
+      { id: 'L12-12', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '蒂', bopomofo: 'ㄉㄧˋ', radical: '艸部', word: '南瓜蒂', hard: false, tip: '上面「艹」（植物）+ 下面「帝」。記法：瓜果連著藤蔓（艹）像皇「帝」一樣重要的連接處，就是「南瓜蒂」。', similar: '' },
+      { id: 'L12-13', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '莖', bopomofo: 'ㄐㄧㄥ', radical: '艸部', word: '莖', hard: false, tip: '上面「艹」+ 下面「巠」（一＋三個撇折＋工）。記法：植物（艹）中間撐起葉子的主幹就是「莖」；讀一聲 ㄐㄧㄥ（不是 ㄐㄧㄥˋ）。', similar: '' },
+      { id: 'L12-14', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '粗', bopomofo: 'ㄘㄨ', radical: '米部', word: '比較粗', hard: false, tip: '左邊「米」+ 右邊「且」。記法：沒有磨細的「米」粒摸起來顆粒很大，就是「粗」糙、比較「粗」。', similar: '' },
+      { id: 'L12-15', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '毫', bopomofo: 'ㄏㄠˊ', radical: '毛部', word: '絲毫', hard: true, tip: '底下一定是「毛」！（細小的「毛」叫絲毫）；「豪」氣底下是「豕」，石「膏」底下是「肉（月）」，三個別寫混。', similar: '豪（ㄏㄠˊ 豪氣）、膏（ㄍㄠ 石膏）' }
     ];
 
     const STORAGE_KEY = 'l9_l12_pure_review_unsure_v1';
@@ -233,6 +264,9 @@
     let deck = [...CARDS];
     let currentIndex = 0;
     let isGridMode = false;
+    let isCharMasked = false;
+    let autoplayTimer = null;
+    let isAutoPlaying = false;
 
     const filterBar = document.getElementById('filter-bar');
     const cardContainer = document.getElementById('card-container');
@@ -247,10 +281,16 @@
     const cardUnsureBadge = document.getElementById('card-unsure-badge');
     const cardExtraBadge = document.getElementById('card-extra-badge');
     const cardChar = document.getElementById('card-char');
+    const cardCharMasked = document.getElementById('card-char-masked');
+    const btnMaskChar = document.getElementById('btn-mask-char');
+    const guidePanel = document.getElementById('review-guide-panel');
+    const btnAutoplay = document.getElementById('btn-autoplay');
+    const autoplaySpeed = document.getElementById('autoplay-speed');
     const cardBopomofo = document.getElementById('card-bopomofo');
     const cardRadical = document.getElementById('card-radical');
     const cardWord = document.getElementById('card-word');
     const cardTipBox = document.getElementById('card-tip-box');
+    const cardTipTitle = document.getElementById('card-tip-title');
     const cardTip = document.getElementById('card-tip');
     const cardSimilarBox = document.getElementById('card-similar-box');
     const cardSimilar = document.getElementById('card-similar');
@@ -340,6 +380,9 @@
 
       cardLesson.textContent = card.lessonTitle;
       cardChar.textContent = card.char;
+      cardChar.classList.toggle('hidden', isCharMasked);
+      cardCharMasked.classList.toggle('hidden', !isCharMasked);
+      btnMaskChar.textContent = isCharMasked ? '顯示國字對答案' : '遮住國字練寫';
       cardBopomofo.textContent = card.bopomofo;
       cardRadical.textContent = card.radical;
       cardWord.textContent = card.word;
@@ -359,6 +402,7 @@
         : 'flex-1 py-3 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-semibold text-sm sm:text-base shadow-sm transition';
 
       if (card.tip) {
+        cardTipTitle.textContent = `要是記不起來「${card.char}」怎麼辦？`;
         cardTip.textContent = card.tip;
         cardTipBox.classList.remove('hidden');
       } else {
@@ -425,7 +469,37 @@
       });
     }
 
+    function stopAutoplay() {
+      if (autoplayTimer) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+      }
+      isAutoPlaying = false;
+      btnAutoplay.textContent = '▶ 自動播放';
+      btnAutoplay.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 transition';
+    }
+
+    function startAutoplay() {
+      if (deck.length === 0 || isGridMode) return;
+      if (autoplayTimer) {
+        clearInterval(autoplayTimer);
+        autoplayTimer = null;
+      }
+      isAutoPlaying = true;
+      btnAutoplay.textContent = '⏸ 暫停播放';
+      btnAutoplay.className = 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition';
+      const ms = Number(autoplaySpeed.value) || 3000;
+      autoplayTimer = setInterval(() => {
+        if (deck.length === 0 || isGridMode) {
+          stopAutoplay();
+          return;
+        }
+        nextCard();
+      }, ms);
+    }
+
     function renderAll() {
+      if (deck.length === 0 || isGridMode) stopAutoplay();
       renderFilters();
       renderProgress();
       if (isGridMode) {
@@ -490,6 +564,31 @@
       }
       renderAll();
     }
+
+    btnMaskChar.addEventListener('click', () => {
+      isCharMasked = !isCharMasked;
+      renderCard();
+    });
+
+    document.getElementById('btn-guide-toggle').addEventListener('click', () => {
+      const isHidden = guidePanel.classList.contains('hidden');
+      guidePanel.classList.toggle('hidden', !isHidden);
+      guidePanel.classList.toggle('flex', isHidden);
+    });
+
+    document.getElementById('btn-guide-close').addEventListener('click', () => {
+      guidePanel.classList.add('hidden');
+      guidePanel.classList.remove('flex');
+    });
+
+    btnAutoplay.addEventListener('click', () => {
+      if (isAutoPlaying) stopAutoplay();
+      else startAutoplay();
+    });
+
+    autoplaySpeed.addEventListener('change', () => {
+      if (isAutoPlaying) startAutoplay();
+    });
 
     document.getElementById('btn-prev').addEventListener('click', prevCard);
     document.getElementById('btn-next').addEventListener('click', nextCard);
