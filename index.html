@@ -92,7 +92,16 @@
     <main id="study-view" class="flex flex-col gap-3">
       <div id="split-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
         <!-- LEFT PANEL: 看國字純複習卡 -->
-        <article class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-col gap-3.5 justify-between">
+        <article id="left-panel" class="relative bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-col gap-3.5 justify-between overflow-hidden">
+          <div id="left-mosaic-overlay" class="hidden absolute inset-0 z-20 bg-slate-100/75 backdrop-blur-md flex-col items-center justify-center gap-3 p-6 text-center">
+            <div class="text-3xl">🔒</div>
+            <p class="text-base font-bold text-slate-800">測驗模式進行中</p>
+            <p class="text-xs sm:text-sm text-slate-600">左邊已馬賽克遮蔽，請看右邊注音寫出國字！</p>
+            <button id="btn-end-quiz-overlay" type="button" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition">
+              揭曉答案／結束測驗
+            </button>
+          </div>
+          <div id="left-content" class="flex flex-col gap-3.5 justify-between h-full transition duration-200">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <span id="card-lesson" class="text-xs sm:text-sm font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">第九課</span>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -134,18 +143,30 @@
               <span id="card-similar" class="text-xs sm:text-sm font-medium text-rose-950"></span>
             </div>
           </div>
+          </div>
         </article>
 
         <!-- RIGHT PANEL: 白色手寫聽寫區 -->
         <section class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 flex flex-col items-center justify-between gap-3">
-          <div class="w-full flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-slate-800">手寫聽寫區</span>
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">自動偵測</span>
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-bold text-slate-800">手寫測驗區</span>
+              <button id="btn-toggle-quiz" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                🎯 開始測驗
+              </button>
             </div>
-            <button id="btn-speak" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            <button id="btn-speak" type="button" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
               🔊 唸出題目
             </button>
+          </div>
+
+          <!-- Bopomofo + Masked Word Prompt (for silent / no-audio mode) -->
+          <div class="w-full flex items-center justify-between bg-slate-50 rounded-xl px-3.5 py-2 border border-slate-200/80">
+            <div class="flex items-baseline gap-2.5">
+              <span class="text-xs font-semibold text-slate-400">題目注音</span>
+              <span id="right-bopomofo" class="text-xl font-bold text-indigo-700">ㄏㄨㄢˊ</span>
+            </div>
+            <span id="right-word-masked" class="text-base font-bold text-slate-700">丫 ＿</span>
           </div>
 
           <!-- White Handwriting Box -->
@@ -310,6 +331,7 @@
     let currentIndex = 0;
     let isGridMode = false;
     let isCharMasked = false;
+    let isQuizMode = false;
     let showGhost = false;
     let autoplayTimer = null;
     let isAutoPlaying = false;
@@ -348,6 +370,11 @@
     const btnAutoplay = document.getElementById('btn-autoplay');
     const autoplaySpeed = document.getElementById('autoplay-speed');
 
+    const leftMosaicOverlay = document.getElementById('left-mosaic-overlay');
+    const leftContent = document.getElementById('left-content');
+    const btnToggleQuiz = document.getElementById('btn-toggle-quiz');
+    const rightBopomofo = document.getElementById('right-bopomofo');
+    const rightWordMasked = document.getElementById('right-word-masked');
     const ghostChar = document.getElementById('ghost-char');
     const detectBanner = document.getElementById('detect-banner');
     const canvas = document.getElementById('draw-canvas');
@@ -488,6 +515,16 @@
         cardSimilarBox.classList.add('hidden');
       }
 
+      rightBopomofo.textContent = card.bopomofo;
+      rightWordMasked.textContent = card.word.split(card.char).join('＿');
+      leftMosaicOverlay.classList.toggle('hidden', !isQuizMode);
+      leftMosaicOverlay.classList.toggle('flex', isQuizMode);
+      leftContent.classList.toggle('blur-md', isQuizMode);
+      leftContent.classList.toggle('select-none', isQuizMode);
+      btnToggleQuiz.textContent = isQuizMode ? '結束測驗' : '🎯 開始測驗';
+      btnToggleQuiz.className = isQuizMode
+        ? 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 text-white shadow-sm transition'
+        : 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition';
       ghostChar.textContent = card.char;
       ghostChar.classList.toggle('hidden', !showGhost);
     }
@@ -692,6 +729,9 @@
         clearTimeout(autoDetectTimer);
         autoDetectTimer = null;
       }
+      if (!isQuizMode) {
+        setQuizMode(true);
+      }
       isDrawing = true;
       hasDrawn = true;
       canvas.setPointerCapture(e.pointerId);
@@ -738,6 +778,15 @@
       renderProgress();
       renderCard();
     }
+
+    function setQuizMode(on) {
+      isQuizMode = on;
+      if (isQuizMode) stopAutoplay();
+      renderCard();
+    }
+
+    btnToggleQuiz.addEventListener('click', () => setQuizMode(!isQuizMode));
+    document.getElementById('btn-end-quiz-overlay').addEventListener('click', () => setQuizMode(false));
 
     btnMaskChar.addEventListener('click', () => {
       isCharMasked = !isCharMasked;
