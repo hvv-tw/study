@@ -45,6 +45,7 @@
         <span id="progress-label" class="font-medium">第 1 / 62 張</span>
         <div class="flex items-center gap-3">
           <span id="unsure-label" class="text-amber-700 font-medium">怕記不熟 0</span>
+          <span id="extra-label" class="text-sky-700 font-medium">想要多複習 0</span>
           <button id="btn-reset-progress" type="button" class="text-xs text-slate-400 hover:text-slate-600 underline">重設標記</button>
         </div>
       </div>
@@ -62,6 +63,7 @@
           <div class="flex items-center gap-1.5">
             <span id="card-hard-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200">★ 易忘難字</span>
             <span id="card-unsure-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">怕記不熟</span>
+            <span id="card-extra-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200">想要多複習</span>
           </div>
         </div>
 
@@ -101,7 +103,7 @@
       <div id="empty-state" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-8 text-center flex-col items-center gap-3">
         <div class="text-4xl">✨</div>
         <p class="text-base font-bold text-slate-800">目前沒有標記「怕記不熟」的字！</p>
-        <p class="text-sm text-slate-500">瀏覽時如果看到擔心會忘記的字，按下方「怕記不熟」就會收進這裡。</p>
+        <p class="text-sm text-slate-500">瀏覽時按下方「怕記不熟」或「想要多複習」，就會把該字收進這裡。</p>
         <button id="btn-back-all" type="button" class="mt-1 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">
           回到全部生字
         </button>
@@ -112,8 +114,11 @@
         <button id="btn-prev" type="button" class="flex-1 py-3 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm sm:text-base shadow-sm transition">
           ← 上一個
         </button>
-        <button id="btn-mark-unsure" type="button" class="flex-1 py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm sm:text-base shadow-sm transition">
+        <button id="btn-mark-unsure" type="button" class="flex-1 py-3 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm sm:text-base shadow-sm transition">
           怕記不熟
+        </button>
+        <button id="btn-mark-extra" type="button" class="flex-1 py-3 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-semibold text-sm sm:text-base shadow-sm transition">
+          想要多複習
         </button>
         <button id="btn-next" type="button" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition">
           下一個 →
@@ -207,15 +212,20 @@
     ];
 
     const STORAGE_KEY = 'l9_l12_pure_review_unsure_v1';
+    const EXTRA_KEY = 'l9_l12_pure_review_extra_v1';
     let unsureSet = new Set();
+    let extraSet = new Set();
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) unsureSet = new Set(JSON.parse(saved));
+      const savedExtra = localStorage.getItem(EXTRA_KEY);
+      if (savedExtra) extraSet = new Set(JSON.parse(savedExtra));
     } catch (e) {}
 
     function saveStatus() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify([...unsureSet]));
+        localStorage.setItem(EXTRA_KEY, JSON.stringify([...extraSet]));
       } catch (e) {}
     }
 
@@ -235,6 +245,7 @@
     const cardLesson = document.getElementById('card-lesson');
     const cardHardBadge = document.getElementById('card-hard-badge');
     const cardUnsureBadge = document.getElementById('card-unsure-badge');
+    const cardExtraBadge = document.getElementById('card-extra-badge');
     const cardChar = document.getElementById('card-char');
     const cardBopomofo = document.getElementById('card-bopomofo');
     const cardRadical = document.getElementById('card-radical');
@@ -246,19 +257,23 @@
 
     const progressLabel = document.getElementById('progress-label');
     const unsureLabel = document.getElementById('unsure-label');
+    const extraLabel = document.getElementById('extra-label');
     const progressBar = document.getElementById('progress-bar');
     const btnMarkUnsure = document.getElementById('btn-mark-unsure');
+    const btnMarkExtra = document.getElementById('btn-mark-extra');
 
     function getFilteredCards(filter) {
       if (filter === 'all') return [...CARDS];
       if (filter === 'hard') return CARDS.filter(c => c.hard);
       if (filter === 'unsure') return CARDS.filter(c => unsureSet.has(c.id));
+      if (filter === 'extra') return CARDS.filter(c => extraSet.has(c.id));
       const lessonNum = Number(filter);
       return CARDS.filter(c => c.lesson === lessonNum);
     }
 
     function renderFilters() {
       const unsureCount = unsureSet.size;
+      const extraCount = extraSet.size;
       const hardCount = CARDS.filter(c => c.hard).length;
       const filters = [
         { key: 'all', label: `全部生字 (${CARDS.length})` },
@@ -267,7 +282,8 @@
         { key: '10', label: '第十課 (15)' },
         { key: '11', label: '第十一課 (15)' },
         { key: '12', label: '第十二課 (15)' },
-        { key: 'unsure', label: `怕記不熟 (${unsureCount})` }
+        { key: 'unsure', label: `怕記不熟 (${unsureCount})` },
+        { key: 'extra', label: `想要多複習 (${extraCount})` }
       ];
 
       filterBar.innerHTML = '';
@@ -291,6 +307,7 @@
 
     function renderProgress() {
       unsureLabel.textContent = `怕記不熟 ${unsureSet.size}`;
+      extraLabel.textContent = `想要多複習 ${extraSet.size}`;
       if (deck.length === 0) {
         progressLabel.textContent = '0 / 0 張';
         progressBar.style.width = '0%';
@@ -319,6 +336,7 @@
 
       const card = deck[currentIndex];
       const isUnsure = unsureSet.has(card.id);
+      const isExtra = extraSet.has(card.id);
 
       cardLesson.textContent = card.lessonTitle;
       cardChar.textContent = card.char;
@@ -328,11 +346,17 @@
 
       cardHardBadge.classList.toggle('hidden', !card.hard);
       cardUnsureBadge.classList.toggle('hidden', !isUnsure);
+      cardExtraBadge.classList.toggle('hidden', !isExtra);
 
       btnMarkUnsure.textContent = isUnsure ? '取消怕記不熟' : '怕記不熟';
       btnMarkUnsure.className = isUnsure
-        ? 'flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-sm transition'
-        : 'flex-1 py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm sm:text-base shadow-sm transition';
+        ? 'flex-1 py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-sm transition'
+        : 'flex-1 py-3 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm sm:text-base shadow-sm transition';
+
+      btnMarkExtra.textContent = isExtra ? '取消多複習' : '想要多複習';
+      btnMarkExtra.className = isExtra
+        ? 'flex-1 py-3 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm sm:text-base shadow-sm transition'
+        : 'flex-1 py-3 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-semibold text-sm sm:text-base shadow-sm transition';
 
       if (card.tip) {
         cardTip.textContent = card.tip;
@@ -363,9 +387,10 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         const isUnsure = unsureSet.has(card.id);
-        const borderCls = isUnsure
-          ? 'border-amber-300 bg-amber-50/70'
-          : 'border-slate-200 bg-white';
+        const isExtra = extraSet.has(card.id);
+        let borderCls = 'border-slate-200 bg-white';
+        if (isUnsure) borderCls = 'border-amber-300 bg-amber-50/70';
+        else if (isExtra) borderCls = 'border-sky-300 bg-sky-50/70';
 
         btn.className = `relative rounded-2xl border p-3 flex flex-col items-center gap-1 shadow-sm hover:border-indigo-400 transition ${borderCls}`;
         if (card.hard) {
@@ -449,9 +474,27 @@
       renderAll();
     }
 
+    function toggleExtra() {
+      if (deck.length === 0) return;
+      const card = deck[currentIndex];
+      if (extraSet.has(card.id)) {
+        extraSet.delete(card.id);
+      } else {
+        extraSet.add(card.id);
+      }
+      saveStatus();
+
+      if (activeFilter === 'extra') {
+        deck = getFilteredCards('extra');
+        if (currentIndex >= deck.length) currentIndex = Math.max(0, deck.length - 1);
+      }
+      renderAll();
+    }
+
     document.getElementById('btn-prev').addEventListener('click', prevCard);
     document.getElementById('btn-next').addEventListener('click', nextCard);
     btnMarkUnsure.addEventListener('click', toggleUnsure);
+    btnMarkExtra.addEventListener('click', toggleExtra);
 
     document.getElementById('btn-shuffle').addEventListener('click', () => {
       for (let i = deck.length - 1; i > 0; i--) {
@@ -481,9 +524,10 @@
 
     document.getElementById('btn-reset-progress').addEventListener('click', () => {
       unsureSet.clear();
+      extraSet.clear();
       saveStatus();
-      if (activeFilter === 'unsure') {
-        deck = getFilteredCards('unsure');
+      if (activeFilter === 'unsure' || activeFilter === 'extra') {
+        deck = getFilteredCards(activeFilter);
       }
       currentIndex = 0;
       renderAll();
