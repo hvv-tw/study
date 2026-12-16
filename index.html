@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>六上國語 L9–L12 考前純看複習卡｜12/16 月考衝刺</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center px-3 py-4 sm:px-6 sm:py-6">
+  <div class="w-full max-w-2xl flex flex-col gap-4">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl px-4 py-3 shadow-sm border border-slate-200">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">國語 L9–L12 純看複習卡</h1>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">12/16 月考</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">直接看字、注音與口訣快速複習 · 左右鍵切換</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-grid-toggle" type="button" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          總覽清單
+        </button>
+        <button id="btn-shuffle" type="button" class="text-xs sm:text-sm font-medium px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          隨機排序
+        </button>
+      </div>
+    </header>
+
+    <!-- Filter Tabs -->
+    <nav id="filter-bar" class="flex flex-wrap gap-1.5" aria-label="生字篩選">
+      <!-- Populated by JS -->
+    </nav>
+
+    <!-- Progress Bar -->
+    <div class="bg-white rounded-xl px-4 py-2.5 shadow-sm border border-slate-200 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between text-xs sm:text-sm text-slate-600">
+        <span id="progress-label" class="font-medium">第 1 / 62 張</span>
+        <div class="flex items-center gap-3">
+          <span id="unsure-label" class="text-amber-700 font-medium">怕記不熟 0</span>
+          <button id="btn-reset-progress" type="button" class="text-xs text-slate-400 hover:text-slate-600 underline">重設標記</button>
+        </div>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Direct Review Card View -->
+    <main id="flashcard-view" class="flex flex-col gap-3">
+      <article id="card-container" class="bg-white rounded-3xl shadow-md border border-slate-200 p-5 sm:p-7 flex flex-col gap-4">
+        <!-- Top Badges -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <span id="card-lesson" class="text-xs sm:text-sm font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">第九課</span>
+          <div class="flex items-center gap-1.5">
+            <span id="card-hard-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200">★ 易忘難字</span>
+            <span id="card-unsure-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">怕記不熟</span>
+          </div>
+        </div>
+
+        <!-- Character + Bopomofo + Radical + Word -->
+        <div class="flex flex-col sm:flex-row items-center sm:items-stretch gap-5 py-2">
+          <div class="flex flex-col items-center justify-center bg-slate-50 rounded-2xl border border-slate-200/80 px-7 py-5 min-w-[140px]">
+            <div id="card-char" class="text-7xl sm:text-8xl font-medium text-slate-900 leading-none">鬟</div>
+          </div>
+
+          <div class="flex-1 w-full flex flex-col justify-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span id="card-bopomofo" class="text-2xl sm:text-3xl font-bold text-indigo-700 bg-indigo-50 px-3.5 py-1 rounded-xl border border-indigo-100">ㄏㄨㄢˊ</span>
+              <span id="card-radical" class="text-sm sm:text-base font-medium px-3 py-1 rounded-xl bg-slate-100 text-slate-700">髟部</span>
+            </div>
+            <div class="bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-200/80">
+              <span class="text-xs font-semibold text-slate-400 block">課本語詞</span>
+              <span id="card-word" class="text-lg sm:text-xl font-bold text-slate-900">丫鬟</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memory Tip & Similar Characters (Always visible when present) -->
+        <div id="card-notes-wrap" class="flex flex-col gap-2.5">
+          <div id="card-tip-box" class="hidden bg-amber-50 rounded-xl px-4 py-3 border border-amber-200">
+            <span class="text-xs font-semibold text-amber-700 block">拆字／記憶口訣</span>
+            <span id="card-tip" class="text-sm sm:text-base font-medium text-amber-950"></span>
+          </div>
+
+          <div id="card-similar-box" class="hidden bg-rose-50 rounded-xl px-4 py-3 border border-rose-200">
+            <span class="text-xs font-semibold text-rose-700 block">★ 形近字比較</span>
+            <span id="card-similar" class="text-sm sm:text-base font-medium text-rose-950"></span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Empty state when "怕記不熟" is empty -->
+      <div id="empty-state" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 p-8 text-center flex-col items-center gap-3">
+        <div class="text-4xl">✨</div>
+        <p class="text-base font-bold text-slate-800">目前沒有標記「怕記不熟」的字！</p>
+        <p class="text-sm text-slate-500">瀏覽時如果看到擔心會忘記的字，按下方「怕記不熟」就會收進這裡。</p>
+        <button id="btn-back-all" type="button" class="mt-1 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">
+          回到全部生字
+        </button>
+      </div>
+
+      <!-- Controls -->
+      <div id="controls-bar" class="flex items-center justify-between gap-2.5">
+        <button id="btn-prev" type="button" class="flex-1 py-3 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm sm:text-base shadow-sm transition">
+          ← 上一個
+        </button>
+        <button id="btn-mark-unsure" type="button" class="flex-1 py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm sm:text-base shadow-sm transition">
+          怕記不熟
+        </button>
+        <button id="btn-next" type="button" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition">
+          下一個 →
+        </button>
+      </div>
+    </main>
+
+    <!-- Grid Overview (One-glance review list) -->
+    <section id="grid-view" class="hidden flex-col gap-3">
+      <div class="flex items-center justify-between px-1">
+        <p class="text-sm text-slate-600 font-medium">一覽模式：點擊任一張可放大看口訣與形近字</p>
+        <button id="btn-grid-close" type="button" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">返回單張模式</button>
+      </div>
+      <div id="grid-container" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CARDS = [
+      // 第九課〈孫翠鳳和歌仔戲〉 (17)
+      { id: 'L9-1', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '鬟', bopomofo: 'ㄏㄨㄢˊ', radical: '髟部', word: '丫鬟', hard: true, tip: '上「髟」+ 中「罒」（四橫扁目）+ 下「衣」字底（沒有上面點橫）', similar: '髮（ㄈㄚˇ 頭髮）、鬆（ㄙㄨㄥ 放鬆）、鬚（ㄒㄩ 鬍鬚）' },
+      { id: 'L9-2', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '涯', bopomofo: 'ㄧㄚˊ', radical: '水部', word: '生涯', hard: false, tip: '', similar: '' },
+      { id: 'L9-3', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '劈', bopomofo: 'ㄆㄧ', radical: '刀部', word: '劈腿', hard: false, tip: '讀輕一聲 ㄆㄧ（不是 ㄆㄧˇ）', similar: '' },
+      { id: 'L9-4', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '腿', bopomofo: 'ㄊㄨㄟˇ', radical: '肉部', word: '劈腿', hard: false, tip: '', similar: '' },
+      { id: 'L9-5', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '倍', bopomofo: 'ㄅㄟˋ', radical: '人部', word: '兩倍', hard: false, tip: '', similar: '' },
+      { id: 'L9-6', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '邁', bopomofo: 'ㄇㄞˋ', radical: '辵部', word: '邁向', hard: false, tip: '', similar: '' },
+      { id: 'L9-7', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '獅', bopomofo: 'ㄕ', radical: '犬部', word: '獅子王', hard: false, tip: '', similar: '' },
+      { id: 'L9-8', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '丑', bopomofo: 'ㄔㄡˇ', radical: '一部', word: '丑角', hard: false, tip: '', similar: '' },
+      { id: 'L9-9', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '甘', bopomofo: 'ㄍㄢ', radical: '甘部', word: '甘草人物', hard: false, tip: '', similar: '' },
+      { id: 'L9-10', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '井', bopomofo: 'ㄐㄧㄥˇ', radical: '二部', word: '市井小民', hard: false, tip: '', similar: '' },
+      { id: 'L9-11', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '騰', bopomofo: 'ㄊㄥˊ', radical: '馬部', word: '圖騰', hard: true, tip: '左「月」+ 右上（兩點＋兩橫＋撇捺）+ 右下「馬」', similar: '' },
+      { id: 'L9-12', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '素', bopomofo: 'ㄙㄨˋ', radical: '糸部', word: '元素', hard: false, tip: '', similar: '' },
+      { id: 'L9-13', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '絢', bopomofo: 'ㄒㄩㄢˋ', radical: '糸部', word: '絢麗', hard: true, tip: '右邊「旬」裡面是「日」，不是「目」', similar: '' },
+      { id: 'L9-14', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '柱', bopomofo: 'ㄓㄨˋ', radical: '木部', word: '水柱', hard: false, tip: '', similar: '' },
+      { id: 'L9-15', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '吊', bopomofo: 'ㄉㄧㄠˋ', radical: '口部', word: '吊著', hard: false, tip: '', similar: '' },
+      { id: 'L9-16', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '蘭', bopomofo: 'ㄌㄢˊ', radical: '艸部', word: '蘭花指', hard: false, tip: '中間是「東」，不是「柬」', similar: '' },
+      { id: 'L9-17', lesson: 9, lessonTitle: '第九課〈孫翠鳳和歌仔戲〉', char: '尤', bopomofo: 'ㄧㄡˊ', radical: '尤部', word: '尤其', hard: false, tip: '', similar: '' },
+
+      // 第十課〈過故人莊〉 (15)
+      { id: 'L10-1', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '莊', bopomofo: 'ㄓㄨㄤ', radical: '艸部', word: '過故人莊', hard: false, tip: '', similar: '' },
+      { id: 'L10-2', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '暢', bopomofo: 'ㄔㄤˋ', radical: '日部', word: '暢談', hard: false, tip: '', similar: '' },
+      { id: 'L10-3', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '黍', bopomofo: 'ㄕㄨˇ', radical: '黍部', word: '雞黍', hard: false, tip: '上「禾」+ 中「人」+ 下「氺」', similar: '' },
+      { id: 'L10-4', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '郭', bopomofo: 'ㄍㄨㄛ', radical: '邑部', word: '郭外斜', hard: false, tip: '', similar: '' },
+      { id: 'L10-5', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '斜', bopomofo: 'ㄒㄧㄝˊ', radical: '斗部', word: '郭外斜', hard: false, tip: '', similar: '' },
+      { id: 'L10-6', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '軒', bopomofo: 'ㄒㄩㄢ', radical: '車部', word: '開軒', hard: false, tip: '', similar: '' },
+      { id: 'L10-7', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '桑', bopomofo: 'ㄙㄤ', radical: '木部', word: '桑麻', hard: false, tip: '上面三個「又」', similar: '' },
+      { id: 'L10-8', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '菊', bopomofo: 'ㄐㄩˊ', radical: '艸部', word: '菊花', hard: false, tip: '', similar: '' },
+      { id: 'L10-9', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '穀', bopomofo: 'ㄍㄨˇ', radical: '禾部', word: '晒穀場', hard: true, tip: '左下是「禾」，不要寫成「殼」', similar: '殼（ㄎㄜˊ 貝殼）' },
+      { id: 'L10-10', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '曆', bopomofo: 'ㄌㄧˋ', radical: '日部', word: '農曆', hard: false, tip: '下面是「日」，別寫成「歷」的「止」', similar: '' },
+      { id: 'L10-11', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '綿', bopomofo: 'ㄇㄧㄢˊ', radical: '糸部', word: '連綿', hard: false, tip: '', similar: '' },
+      { id: 'L10-12', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '殷', bopomofo: 'ㄧㄣ', radical: '殳部', word: '殷勤', hard: false, tip: '', similar: '' },
+      { id: 'L10-13', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '勤', bopomofo: 'ㄑㄧㄣˊ', radical: '力部', word: '殷勤', hard: true, tip: '注意左半邊「堇」的筆畫（底下三橫）', similar: '' },
+      { id: 'L10-14', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '樸', bopomofo: 'ㄆㄨˊ', radical: '木部', word: '樸實', hard: true, tip: '木部（樸素、樸實），與人部、手部分清楚', similar: '僕（ㄆㄨˊ 僕人）、撲（ㄆㄨ 飛撲）' },
+      { id: 'L10-15', lesson: 10, lessonTitle: '第十課〈過故人莊〉', char: '訂', bopomofo: 'ㄉㄧㄥˋ', radical: '言部', word: '訂下', hard: false, tip: '', similar: '' },
+
+      // 第十一課〈走一段海岸〉 (15)
+      { id: 'L11-1', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '蹋', bopomofo: 'ㄊㄚˋ', radical: '足部', word: '糟蹋', hard: false, tip: '右邊「日」+「羽」', similar: '' },
+      { id: 'L11-2', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '愁', bopomofo: 'ㄔㄡˊ', radical: '心部', word: '哀愁', hard: false, tip: '', similar: '' },
+      { id: 'L11-3', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '岩', bopomofo: 'ㄧㄢˊ', radical: '山部', word: '岩岸', hard: false, tip: '', similar: '' },
+      { id: 'L11-4', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '濤', bopomofo: 'ㄊㄠˊ', radical: '水部', word: '濤聲', hard: true, tip: '水部「濤」讀 ㄊㄠˊ，右邊是「壽」', similar: '壽（ㄕㄡˋ 壽命）、禱（ㄉㄠˇ 祈禱）' },
+      { id: 'L11-5', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '洶', bopomofo: 'ㄒㄩㄥ', radical: '水部', word: '洶湧', hard: false, tip: '', similar: '' },
+      { id: 'L11-6', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '湧', bopomofo: 'ㄩㄥˇ', radical: '水部', word: '洶湧', hard: false, tip: '', similar: '' },
+      { id: 'L11-7', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '瑣', bopomofo: 'ㄙㄨㄛˇ', radical: '玉部', word: '瑣碎', hard: false, tip: '左「王」+ 右「小」+「貝」', similar: '' },
+      { id: 'L11-8', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '礫', bopomofo: 'ㄌㄧˋ', radical: '石部', word: '石礫', hard: true, tip: '左「石」+ 右「樂」（讀 ㄌㄧˋ，不讀 ㄌㄜˋ）', similar: '' },
+      { id: 'L11-9', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '豆', bopomofo: 'ㄉㄡˋ', radical: '豆部', word: '豆子', hard: false, tip: '', similar: '' },
+      { id: 'L11-10', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '鹽', bopomofo: 'ㄧㄢˊ', radical: '鹵部', word: '鹽分', hard: true, tip: '右上是「撇＋橫＋口」（老師紅筆圈起來提醒，不是「卜」！）', similar: '' },
+      { id: 'L11-11', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '叨', bopomofo: 'ㄉㄠ', radical: '口部', word: '叨叨絮絮', hard: false, tip: '這裡讀 ㄉㄠ（叨叨絮絮），不是 ㄊㄠ', similar: '' },
+      { id: 'L11-12', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '泣', bopomofo: 'ㄑㄧˋ', radical: '水部', word: '泣訴', hard: false, tip: '', similar: '' },
+      { id: 'L11-13', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '頰', bopomofo: 'ㄐㄧㄚˊ', radical: '頁部', word: '臉頰', hard: false, tip: '', similar: '' },
+      { id: 'L11-14', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '蟹', bopomofo: 'ㄒㄧㄝˋ', radical: '虫部', word: '蟹貝', hard: true, tip: '上「解」+ 下「虫」，讀 ㄒㄧㄝˋ', similar: '懈（ㄒㄧㄝˋ 懈怠）、解（ㄐㄧㄝˇ 解決）' },
+      { id: 'L11-15', lesson: 11, lessonTitle: '第十一課〈走一段海岸〉', char: '挽', bopomofo: 'ㄨㄢˇ', radical: '手部', word: '挽回', hard: true, tip: '左邊是「扌」（手部），老師特別提醒不是「女」部！', similar: '' },
+
+      // 第十二課〈存根〉 (15)
+      { id: 'L12-1', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '銜', bopomofo: 'ㄒㄧㄢˊ', radical: '金部', word: '頭銜', hard: true, tip: '行部中間夾一個「金」', similar: '衝（ㄔㄨㄥ 衝動）、街（ㄐㄧㄝ 街角）' },
+      { id: 'L12-2', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '割', bopomofo: 'ㄍㄜ', radical: '刀部', word: '收割', hard: false, tip: '', similar: '' },
+      { id: 'L12-3', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '嫁', bopomofo: 'ㄐㄧㄚˋ', radical: '女部', word: '嫁女兒', hard: false, tip: '', similar: '' },
+      { id: 'L12-4', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '辛', bopomofo: 'ㄒㄧㄣ', radical: '辛部', word: '辛苦', hard: false, tip: '', similar: '' },
+      { id: 'L12-5', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '販', bopomofo: 'ㄈㄢˋ', radical: '貝部', word: '菜販', hard: false, tip: '', similar: '' },
+      { id: 'L12-6', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '憑', bopomofo: 'ㄆㄧㄥˊ', radical: '心部', word: '憑什麼', hard: false, tip: '上「任」+ 下「心」', similar: '' },
+      { id: 'L12-7', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '鑿', bopomofo: 'ㄗㄠˊ', radical: '金部', word: '確鑿', hard: true, tip: '拆字口訣：兩撇中間「臼」+ 右「殳」+ 底下「金」（讀 ㄗㄠˊ）', similar: '' },
+      { id: 'L12-8', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '傢', bopomofo: 'ㄐㄧㄚ', radical: '人部', word: '傢伙', hard: false, tip: '', similar: '' },
+      { id: 'L12-9', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '駁', bopomofo: 'ㄅㄛˊ', radical: '馬部', word: '反駁', hard: true, tip: '左「馬」+ 右「爻」（兩個叉叉，讀 ㄅㄛˊ）', similar: '' },
+      { id: 'L12-10', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '誣', bopomofo: 'ㄨ', radical: '言部', word: '誣告', hard: true, tip: '左「言」+ 右「巫」，讀一聲 ㄨ', similar: '' },
+      { id: 'L12-11', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '監', bopomofo: 'ㄐㄧㄢ', radical: '皿部', word: '監牢', hard: false, tip: '', similar: '' },
+      { id: 'L12-12', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '蒂', bopomofo: 'ㄉㄧˋ', radical: '艸部', word: '南瓜蒂', hard: false, tip: '', similar: '' },
+      { id: 'L12-13', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '莖', bopomofo: 'ㄐㄧㄥ', radical: '艸部', word: '莖', hard: false, tip: '讀 ㄐㄧㄥ（不是 ㄐㄧㄥˋ）', similar: '' },
+      { id: 'L12-14', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '粗', bopomofo: 'ㄘㄨ', radical: '米部', word: '比較粗', hard: false, tip: '', similar: '' },
+      { id: 'L12-15', lesson: 12, lessonTitle: '第十二課〈存根〉', char: '毫', bopomofo: 'ㄏㄠˊ', radical: '毛部', word: '絲毫', hard: true, tip: '底下是「毛」，別跟「豪（豕）」、「膏（肉）」混在一起', similar: '豪（ㄏㄠˊ 豪氣）、膏（ㄍㄠ 石膏）' }
+    ];
+
+    const STORAGE_KEY = 'l9_l12_pure_review_unsure_v1';
+    let unsureSet = new Set();
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) unsureSet = new Set(JSON.parse(saved));
+    } catch (e) {}
+
+    function saveStatus() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...unsureSet]));
+      } catch (e) {}
+    }
+
+    let activeFilter = 'all'; // 'all' | 'hard' | '9' | '10' | '11' | '12' | 'unsure'
+    let deck = [...CARDS];
+    let currentIndex = 0;
+    let isGridMode = false;
+
+    const filterBar = document.getElementById('filter-bar');
+    const cardContainer = document.getElementById('card-container');
+    const emptyState = document.getElementById('empty-state');
+    const controlsBar = document.getElementById('controls-bar');
+    const flashcardView = document.getElementById('flashcard-view');
+    const gridView = document.getElementById('grid-view');
+    const gridContainer = document.getElementById('grid-container');
+
+    const cardLesson = document.getElementById('card-lesson');
+    const cardHardBadge = document.getElementById('card-hard-badge');
+    const cardUnsureBadge = document.getElementById('card-unsure-badge');
+    const cardChar = document.getElementById('card-char');
+    const cardBopomofo = document.getElementById('card-bopomofo');
+    const cardRadical = document.getElementById('card-radical');
+    const cardWord = document.getElementById('card-word');
+    const cardTipBox = document.getElementById('card-tip-box');
+    const cardTip = document.getElementById('card-tip');
+    const cardSimilarBox = document.getElementById('card-similar-box');
+    const cardSimilar = document.getElementById('card-similar');
+
+    const progressLabel = document.getElementById('progress-label');
+    const unsureLabel = document.getElementById('unsure-label');
+    const progressBar = document.getElementById('progress-bar');
+    const btnMarkUnsure = document.getElementById('btn-mark-unsure');
+
+    function getFilteredCards(filter) {
+      if (filter === 'all') return [...CARDS];
+      if (filter === 'hard') return CARDS.filter(c => c.hard);
+      if (filter === 'unsure') return CARDS.filter(c => unsureSet.has(c.id));
+      const lessonNum = Number(filter);
+      return CARDS.filter(c => c.lesson === lessonNum);
+    }
+
+    function renderFilters() {
+      const unsureCount = unsureSet.size;
+      const hardCount = CARDS.filter(c => c.hard).length;
+      const filters = [
+        { key: 'all', label: `全部生字 (${CARDS.length})` },
+        { key: 'hard', label: `★ 最容易忘 (${hardCount})` },
+        { key: '9', label: '第九課 (17)' },
+        { key: '10', label: '第十課 (15)' },
+        { key: '11', label: '第十一課 (15)' },
+        { key: '12', label: '第十二課 (15)' },
+        { key: 'unsure', label: `怕記不熟 (${unsureCount})` }
+      ];
+
+      filterBar.innerHTML = '';
+      filters.forEach(f => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = activeFilter === f.key;
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition'
+          : 'px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition';
+        btn.textContent = f.label;
+        btn.addEventListener('click', () => {
+          activeFilter = f.key;
+          deck = getFilteredCards(activeFilter);
+          currentIndex = 0;
+          renderAll();
+        });
+        filterBar.appendChild(btn);
+      });
+    }
+
+    function renderProgress() {
+      unsureLabel.textContent = `怕記不熟 ${unsureSet.size}`;
+      if (deck.length === 0) {
+        progressLabel.textContent = '0 / 0 張';
+        progressBar.style.width = '0%';
+      } else {
+        progressLabel.textContent = `第 ${currentIndex + 1} / ${deck.length} 張`;
+        progressBar.style.width = `${Math.round(((currentIndex + 1) / deck.length) * 100)}%`;
+      }
+    }
+
+    function renderCard() {
+      if (deck.length === 0) {
+        cardContainer.classList.add('hidden');
+        controlsBar.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+
+      cardContainer.classList.remove('hidden');
+      controlsBar.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      if (currentIndex >= deck.length) currentIndex = deck.length - 1;
+      if (currentIndex < 0) currentIndex = 0;
+
+      const card = deck[currentIndex];
+      const isUnsure = unsureSet.has(card.id);
+
+      cardLesson.textContent = card.lessonTitle;
+      cardChar.textContent = card.char;
+      cardBopomofo.textContent = card.bopomofo;
+      cardRadical.textContent = card.radical;
+      cardWord.textContent = card.word;
+
+      cardHardBadge.classList.toggle('hidden', !card.hard);
+      cardUnsureBadge.classList.toggle('hidden', !isUnsure);
+
+      btnMarkUnsure.textContent = isUnsure ? '取消怕記不熟' : '怕記不熟';
+      btnMarkUnsure.className = isUnsure
+        ? 'flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-sm transition'
+        : 'flex-1 py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm sm:text-base shadow-sm transition';
+
+      if (card.tip) {
+        cardTip.textContent = card.tip;
+        cardTipBox.classList.remove('hidden');
+      } else {
+        cardTipBox.classList.add('hidden');
+      }
+
+      if (card.similar) {
+        cardSimilar.textContent = card.similar;
+        cardSimilarBox.classList.remove('hidden');
+      } else {
+        cardSimilarBox.classList.add('hidden');
+      }
+    }
+
+    function renderGrid() {
+      gridContainer.innerHTML = '';
+      if (deck.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'col-span-full text-center text-sm text-slate-500 py-8';
+        p.textContent = '這個分類目前沒有字卡。';
+        gridContainer.appendChild(p);
+        return;
+      }
+
+      deck.forEach((card, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isUnsure = unsureSet.has(card.id);
+        const borderCls = isUnsure
+          ? 'border-amber-300 bg-amber-50/70'
+          : 'border-slate-200 bg-white';
+
+        btn.className = `relative rounded-2xl border p-3 flex flex-col items-center gap-1 shadow-sm hover:border-indigo-400 transition ${borderCls}`;
+        if (card.hard) {
+          const star = document.createElement('span');
+          star.className = 'absolute top-1.5 right-2 text-xs text-rose-500 font-bold';
+          star.textContent = '★';
+          btn.appendChild(star);
+        }
+
+        const ch = document.createElement('span');
+        ch.className = 'text-3xl font-medium text-slate-900';
+        ch.textContent = card.char;
+
+        const bp = document.createElement('span');
+        bp.className = 'text-xs font-semibold text-indigo-700';
+        bp.textContent = card.bopomofo;
+
+        const wd = document.createElement('span');
+        wd.className = 'text-xs text-slate-500 truncate max-w-full';
+        wd.textContent = card.word;
+
+        btn.appendChild(ch);
+        btn.appendChild(bp);
+        btn.appendChild(wd);
+
+        btn.addEventListener('click', () => {
+          currentIndex = idx;
+          isGridMode = false;
+          renderAll();
+        });
+        gridContainer.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      renderFilters();
+      renderProgress();
+      if (isGridMode) {
+        flashcardView.classList.add('hidden');
+        gridView.classList.remove('hidden');
+        gridView.classList.add('flex');
+        document.getElementById('btn-grid-toggle').textContent = '單張模式';
+        renderGrid();
+      } else {
+        gridView.classList.add('hidden');
+        gridView.classList.remove('flex');
+        flashcardView.classList.remove('hidden');
+        document.getElementById('btn-grid-toggle').textContent = '總覽清單';
+        renderCard();
+      }
+    }
+
+    function prevCard() {
+      if (deck.length === 0) return;
+      currentIndex = (currentIndex - 1 + deck.length) % deck.length;
+      renderProgress();
+      renderCard();
+    }
+
+    function nextCard() {
+      if (deck.length === 0) return;
+      currentIndex = (currentIndex + 1) % deck.length;
+      renderProgress();
+      renderCard();
+    }
+
+    function toggleUnsure() {
+      if (deck.length === 0) return;
+      const card = deck[currentIndex];
+      if (unsureSet.has(card.id)) {
+        unsureSet.delete(card.id);
+      } else {
+        unsureSet.add(card.id);
+      }
+      saveStatus();
+
+      if (activeFilter === 'unsure') {
+        deck = getFilteredCards('unsure');
+        if (currentIndex >= deck.length) currentIndex = Math.max(0, deck.length - 1);
+      }
+      renderAll();
+    }
+
+    document.getElementById('btn-prev').addEventListener('click', prevCard);
+    document.getElementById('btn-next').addEventListener('click', nextCard);
+    btnMarkUnsure.addEventListener('click', toggleUnsure);
+
+    document.getElementById('btn-shuffle').addEventListener('click', () => {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      currentIndex = 0;
+      renderAll();
+    });
+
+    document.getElementById('btn-grid-toggle').addEventListener('click', () => {
+      isGridMode = !isGridMode;
+      renderAll();
+    });
+
+    document.getElementById('btn-grid-close').addEventListener('click', () => {
+      isGridMode = false;
+      renderAll();
+    });
+
+    document.getElementById('btn-back-all').addEventListener('click', () => {
+      activeFilter = 'all';
+      deck = getFilteredCards('all');
+      currentIndex = 0;
+      renderAll();
+    });
+
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      unsureSet.clear();
+      saveStatus();
+      if (activeFilter === 'unsure') {
+        deck = getFilteredCards('unsure');
+      }
+      currentIndex = 0;
+      renderAll();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (isGridMode || deck.length === 0) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevCard();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextCard();
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
